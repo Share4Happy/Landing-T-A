@@ -1,0 +1,15 @@
+services:
+  web:
+    container_name: talab-landing-web
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: talab-landing-web
+    networks:
+        - nginx_proxy
+
+networks:
+  nginx_proxy:
+    external: true
+

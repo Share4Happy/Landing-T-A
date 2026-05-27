@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Onboarding</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <style>
+        #back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 9999;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        #back-button:hover {
+            background-color: #007bff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .styled-image {
+            max-width: 80%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 86, 179, 0.15);
+            border: 6px solid #ffffff;
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .styled-image:hover {
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Background SVG Shapes */
+        .shape {
+            position: absolute;
+            z-index: 0;
+            opacity: 0.5;
+        }
+        .shape1 {
+            top: -50px;
+            left: -50px;
+            width: 200px;
+            height: 200px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='0,0 100,0 50,100' style='fill:%23007bff;' /%3E%3C/svg%3E");
+            transform: rotate(45deg);
+        }
+        .shape2 {
+            bottom: -80px;
+            right: -70px;
+            width: 300px;
+            height: 300px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M0 0 L50 100 L100 0 Z' style='fill:%230056b3;' /%3E%3C/svg%3E");
+            transform: rotate(-30deg);
+        }
+         .shape3 {
+            top: 50%;
+            left: 50%;
+            width: 250px;
+            height: 250px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='0' y='0' width='100' height='100' style='stroke:%23007bff; fill:none; stroke-width:5;' /%3E%3C/svg%3E");
+            transform: translate(-50%, -50%) rotate(15deg);
+            opacity: 0.2;
+        }
+        .shape4 {
+            top: 10%;
+            right: 5%;
+            width: 150px;
+            height: 150px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' style='fill:%230056b3;' /%3E%3C/svg%3E");
+            opacity: 0.3;
+        }
+        .shape7 {
+            bottom: 10%;
+            right: 25%;
+            width: 180px;
+            height: 180px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='10,10 90,10 90,90 10,90' style='stroke:%23007bff; fill:none; stroke-width:5;' /%3E%3C/svg%3E");
+            transform: rotate(30deg);
+            opacity: 0.3;
+        }
+        .shape8 {
+            position: absolute;
+            z-index: 0;
+            top: 50%;
+            left: -50%;
+            width: 200%;
+            height: 33.33%;
+            background: linear-gradient(to right, rgba(0, 123, 255, 0.1), rgba(0, 86, 179, 0.2));
+            transform: translateY(-50%) rotate(-20deg);
+        }
+
+
+        .container {
+            display: flex;
+            width: 100%;
+            max-width: 1600px; /* Increased size */
+            position: relative;
+            z-index: 1;
+            padding: 40px;
+            min-height: 80vh;
+        }
+        .left-panel {
+            flex: 2;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .right-panel {
+            flex: 3;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 60px;
+            border-left: 1px solid #dce4ec; /* Vertical line separator */
+        }
+        .right-panel h2 {
+            font-size: 2.5rem;
+            margin: 0;
+            color: #0056b3;
+        }
+        .right-panel p {
+            color: #5a647b;
+        }
+        h1 {
+            color: #1a253c;
+            font-size: 2.8rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            line-height: 1.2;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+        h1::after {
+            content: attr(data-hover-text);
+            position: absolute;
+            top: 100%;
+            left: 0;
+            transition: top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        h1 span {
+            display: inline-block;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        h1:hover span {
+            transform: translateY(-100%);
+        }
+        h1:hover::after {
+            top: 0;
+        }
+        p {
+            color: #5a647b;
+            margin-bottom: 30px;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            max-width: 90%;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="date"] {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .form-group input[type="text"]:focus,
+        .form-group input[type="date"]:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .checkbox-group input {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+        }
+        .checkbox-group label {
+            color: #555;
+            font-size: 1rem;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.3s, background-color 0.3s;
+        }
+        .submit-btn:not(:disabled):hover {
+            transform: translateY(-px);
+            box-shadow: 0 10px 20px rgba(0, 91, 179, 0.2);
+        }
+        .submit-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            display: none;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s ease-in-out infinite;
+            margin: 0 auto;
+        }
+
+        .submit-btn.loading .spinner {
+            display: block;
+        }
+
+        .submit-btn.loading .btn-text {
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                padding: 20px;
+            }
+
+            .right-panel {
+                border-left: none;
+                padding: 20px;
+            }
+
+            .left-panel {
+                padding: 20px;
+            }
+        }
+
+        /* Error Dialog Styles */
+        .error-dialog-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .error-dialog-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        .error-dialog-box {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .error-dialog-overlay.visible .error-dialog-box {
+            transform: scale(1);
+        }
+        .error-icon {
+            font-size: 3rem;
+            color: #dc3545;
+            margin-bottom: 20px;
+        }
+        .error-dialog-message {
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+        .error-dialog-close-btn {
+            padding: 12px 30px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.2s;
+        }
+        .error-dialog-close-btn:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" id="back-button">‹ Về trang chủ</a>
+
+    <!-- Error Dialog -->
+    <div id="error-dialog-overlay" class="error-dialog-overlay">
+        <div class="error-dialog-box">
+            <div class="error-icon">⚠️</div>
+            <p id="error-dialog-message" class="error-dialog-message"></p>
+            <button id="error-dialog-close-btn" class="error-dialog-close-btn">Đóng</button>
+        </div>
+    </div>
+    <div class="shape shape1"></div>
+    <div class="shape shape2"></div>
+    <div class="shape shape3"></div>
+    <div class="shape shape4"></div>
+    <div class="shape shape7"></div>
+    <div class="shape shape8"></div>
+
+    <div class="container">
+        <div class="left-panel">
+            <h1 id="hover-title" data-hover-text="Insight + Beacon">iBeacon</h1>
+            <p>iBeacon là chuyên gia phân tích tính cách, một sản phẩm được nghiên cứu và phát triển tại "Lab T&A". Agent này kết hợp phân tích DISC, tinh hoa chiêm tinh học phương Tây và văn hóa phương Đông để đưa ra những phân tích sâu sắc, giúp bạn khám phá bản thân. </p>
+            <p>Qua quá trình huấn luyện và thực nghiệm, agent đã chứng tỏ khả năng mang lại kết quả có tính hướng nghiệp cao. Xin lưu ý rằng mọi phân tích chỉ mang tính chất tham khảo, nhằm hỗ trợ bạn định hướng cho tương lai.</p>
+            <form id="agent-form">
+                <div class="form-group">
+                    <label for="name">Họ và Tên</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="birthdate">Ngày Sinh</label>
+                    <input type="text" id="birthdate" name="birthdate" placeholder="dd/mm/yyyy" required>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="terms" name="terms" required>
+                    <label for="terms">Tôi hiểu rằng thông tin từ agent chỉ mang tính tham khảo định hướng</label>
+                </div>
+                <button type="submit" class="submit-btn">
+                    <span class="btn-text">Gửi</span>
+                    <span class="spinner"></span>
+                </button>
+            </form>
+        </div>
+        <div class="right-panel">
+            <div id="response-area" style="width:100%;">
+                <img class="styled-image" src="assets\images\t&a.jpg" alt="T&A Lab Image">
+            </div>
+        </div>        
+    </div>
+
+    <script>
+        const agentUrl = "https://talab-landing-agent.talab304.online/api/v1/agent/simple_analysis";
+        const nameInput = document.getElementById('name');
+        const birthdateInput = document.getElementById('birthdate');
+        const termsCheckbox = document.getElementById('terms');
+        const submitButton = document.querySelector('.submit-btn');
+        let isLoading = false;
+        let discChart = null; // Variable to hold the chart instance
+
+        // Error Dialog Elements
+        const errorDialogOverlay = document.getElementById('error-dialog-overlay');
+        const errorDialogMessage = document.getElementById('error-dialog-message');
+        const errorDialogCloseBtn = document.getElementById('error-dialog-close-btn');
+
+        // Show error dialog
+        function showErrorDialog(message) {
+            errorDialogMessage.textContent = message;
+            errorDialogOverlay.classList.add('visible');
+        }
+
+        // Close error dialog
+        function closeErrorDialog() {
+            errorDialogOverlay.classList.remove('visible');
+        }
+
+        errorDialogCloseBtn.addEventListener('click', closeErrorDialog);
+
+        function validateForm() {
+            if (isLoading) {
+                submitButton.disabled = true;
+                return;
+            }
+
+            const nameValue = nameInput.value.trim();
+            const birthdateValue = birthdateInput.value;
+            const termsChecked = termsCheckbox.checked;
+
+            if (nameValue !== '' && birthdateValue !== '' && termsChecked) {
+                submitButton.disabled = false;
+            } else {
+                submitButton.disabled = true;
+            }
+        }
+
+        // Set initial state
+        validateForm();
+
+        // Add event listeners
+        nameInput.addEventListener('input', validateForm);
+        birthdateInput.addEventListener('input', validateForm);
+        termsCheckbox.addEventListener('change', validateForm);
+
+        async function getSimpleAnalysis(name, birthdate) {
+            isLoading = true;
+            submitButton.classList.add('loading');
+            validateForm(); // Disable button due to loading state
+
+            const payload = {
+                name: name,
+                birthdate: birthdate
+            };
+
+            const requestOptions = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            };
+
+            try {
+                const response = await fetch(agentUrl, requestOptions);
+
+                if (!response.ok) {
+                    if (response.status === 429) {
+                        throw new Error("RATE_LIMIT");
+                    }
+                    throw new Error("HTTP error! status: " + response.status);
+                }
+
+                const data = await response.json();
+
+                const dataToStore = {
+                    request: payload,
+                    response: data
+                };
+
+                // Save data to sessionStorage to pass to the results page
+                sessionStorage.setItem('agentRequestData', JSON.stringify(dataToStore));
+
+                // Redirect to the results page
+                window.location.href = 'agent_result.html';
+
+            } catch (error) {
+                console.error("Fetch error: ", error);
+                if (error.message === "RATE_LIMIT") {
+                    showErrorDialog("Hiện có quá nhiều người dùng đang truy cập. Vui lòng thử lại sau ít phút.");
+                } else {
+                    showErrorDialog("Đã xảy ra lỗi khi phân tích. Vui lòng thử lại sau.");
+                }
+            } finally {
+                isLoading = false;
+                submitButton.classList.remove('loading');
+                validateForm(); // Re-evaluate button state after loading
+            }
+        }
+
+        const agentForm = document.getElementById('agent-form');
+        agentForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            if (submitButton.disabled) return;
+
+            const name = nameInput.value.trim().toUpperCase();
+            const birthdateString = birthdateInput.value;
+            
+            // Convert dd/mm/yyyy to yyyy-mm-dd for the API
+            const dateParts = birthdateString.split('/');
+            if (dateParts.length === 3) {
+                const isoDate = `${dateParts[2]}-${dateParts[1].padStart(2, '0')}-${dateParts[0].padStart(2, '0')}`;
+                getSimpleAnalysis(name, isoDate);
+            } else {
+                // Handle invalid date format
+                alert('Hãy nhập ngày ở dạng dd/mm/yyyy.');
+            }
+        });
+
+        const titleElement = document.getElementById('hover-title');
+        if (titleElement) {
+            titleElement.innerHTML = `<span>${titleElement.textContent}</span>`;
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/vn.js"></script>
+    <script>
+        flatpickr("#birthdate", {
+            dateFormat: "d/m/Y",
+            locale: "vn",
+            onChange: function(selectedDates, dateStr, instance) {
+                // Manually trigger the input event to ensure our validation function runs
+                birthdateInput.dispatchEvent(new Event('input'));
+            }
+        });
+    </script>
+</body>
+</html>

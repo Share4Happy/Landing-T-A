@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Analysis Results</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        #back-button {
+            position: fixed;
+            top: 3px;
+            left: 3px;
+            z-index: 9999;
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        #back-button:hover {
+            background-color: #007bff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        *, *:before, *:after {
+            box-sizing: border-box;
+        }
+        html {
+            height: 100%;
+        }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(to right top, #d1e4f6, #eaf0f7);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+
+        .quadrant-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 50% 50%; /* Use percentage for stability */
+            gap: 20px;
+            width: 100%;
+            max-width: 1600px;
+            height: 90vh;
+        }
+
+        .quadrant {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; /* Align to top */
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .quadrant h2 {
+            color: #1a253c;
+            font-size: 2rem;
+            margin-top: 0;
+            margin-bottom: 0;
+            width: 100%;
+        }
+        
+        /* Astrology Tab Styles */
+        .astro-tabs {
+            display: flex;
+            justify-content: center; /* Center the tabs */
+            gap: 10px;
+            width: 100%;
+            border-bottom: 1px solid #ccc;
+        }
+        .astro-tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #5a647b;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .astro-tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #5a647b;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            opacity: 0.6;
+        }
+        .astro-tab.active {
+            color: #007bff;
+            border-bottom: 3px solid #007bff;
+            opacity: 1;
+        }
+        .astro-tab img {
+            width: 40px;
+            height: 40px;
+        }
+        .astro-content {
+            text-align: justify;
+            padding: 0 10px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        /* Vietnamese Zodiac Styles */
+        .zodiac-display img {
+            width: 80px;
+            height: 80px;
+        }
+        .zodiac-explanation {
+            text-align: justify;
+            padding: 0 10px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        /* User Info Form Styles */
+        .info-form {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: left;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            resize: none; /* Disable resizing */
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        .email-group {
+            position: relative;
+        }
+
+        .email-group input {
+            padding-right: 100px; /* Make space for the suffix */
+        }
+
+        .email-suffix {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            pointer-events: none; /* Make it non-interactive */
+        }
+
+        .editable-domain {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #333;
+            background-color: #f0f4f8;
+            padding: 2px 6px;
+            border-radius: 4px;
+            cursor: text;
+            border: 1px solid #ccc;
+            max-width: 50%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .editable-domain:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.2);
+        }
+
+        .submit-info-btn {
+            padding: 12px;
+            background: linear-gradient(90deg, #007bff, #0056b3);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .submit-info-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Background SVG Shapes for Form Quadrant */
+        .form-shape {
+            position: absolute;
+            z-index: -1;
+            opacity: 0.1;
+        }
+        .form-shape1 {
+            top: -20px;
+            left: -20px;
+            width: 150px;
+            height: 150px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='0,0 100,0 50,100' style='fill:%23007bff;' /%3E%3C/svg%3E");
+            transform: rotate(45deg);
+        }
+        .form-shape2 {
+            bottom: -30px;
+            right: -30px;
+            width: 200px;
+            height: 200px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M0 0 L50 100 L100 0 Z' style='fill:%230056b3;' /%3E%3C/svg%3E");
+            transform: rotate(-30deg);
+        }
+        .form-shape3 {
+            top: 50%;
+            left: 50%;
+            width: 250px;
+            height: 250px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='0' y='0' width='100' height='100' style='stroke:%23007bff; fill:none; stroke-width:5;' /%3E%3C/svg%3E");
+            transform: translate(-50%, -50%) rotate(15deg);
+            opacity: 0.05;
+        }
+        .form-shape4 {
+            top: 10%;
+            right: 5%;
+            width: 150px;
+            height: 150px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' style='fill:%230056b3;' /%3E%3C/svg%3E");
+            opacity: 0.08;
+        }
+        .form-shape7 {
+            bottom: 10%;
+            right: 25%;
+            width: 180px;
+            height: 180px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='10,10 90,10 90,90 10,90' style='stroke:%23007bff; fill:none; stroke-width:5;' /%3E%3C/svg%3E");
+            transform: rotate(30deg);
+            opacity: 0.06;
+        }
+
+        #form-quadrant {
+            background: none;
+            border: none;
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            padding: 0;
+            justify-content: flex-start; /* Align content to the top */
+            overflow: visible;
+            position: relative; /* Needed for positioning shapes */
+        }
+
+        #disc-results, #astrology-results, #eastern-results, #career-guide {
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 0;
+        }
+
+        #disc-chart-container {
+            flex: 0 0 70px !important; /* Force a fixed height */
+            height: 70px !important;
+            max-height: 70px !important;
+            position: relative;
+        }
+
+        #disc-explanation {
+            flex: 1 1 45%;
+            overflow-y: auto;
+            text-align: justify;
+            padding: 0 10px;
+        }
+
+        p {
+            color: #5a647b;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            html, body {
+                overflow-x: hidden; /* Disable horizontal scroll on mobile */
+                overflow-y: auto; /* Ensure vertical scroll is enabled */
+            }
+            body {
+                padding: 10px;
+                align-items: flex-start; /* Align to top on mobile */
+            }
+
+            .quadrant-container {
+                grid-template-columns: 1fr; /* Stack quadrants vertically */
+                grid-template-rows: auto; /* Let rows size to content */
+                height: auto; /* Allow container to grow */
+                gap: 10px;
+            }
+
+            .quadrant {
+                padding: 20px;
+                min-height: 400px; /* Give quadrants a minimum height */
+            }
+
+            .quadrant h2 {
+                font-size: 1.5rem;
+            }
+
+            .bottom-right {
+                margin-top: 20px;
+            }
+        }
+
+        @media (min-width: 769px) {
+            body {
+                overflow-y: auto; /* Enable vertical scrolling */
+                overflow-x: hidden; /* Disable horizontal scrolling */
+            }
+        }
+
+        /* Dialog Styles */
+        .dialog-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .dialog-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        .dialog-box {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .dialog-overlay.visible .dialog-box {
+            transform: scale(1);
+        }
+        .spinner {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #007bff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .dialog-close-btn {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.2s;
+        }
+        .dialog-close-btn:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" id="back-button">‹</a>
+    <div class="quadrant-container">
+        <div class="quadrant top-left">
+            <h2>Phân Tích DISC</h2>
+            <div id="disc-results">
+                <div id="disc-chart-container">
+                    <canvas id="disc-chart"></canvas>
+                </div>
+                <div id="disc-explanation"></div>
+            </div>
+        </div>
+        <div class="quadrant top-right">
+            <h2>Chiêm Tinh Học</h2>
+            <div id="astrology-results">
+                <div class="astro-tabs">
+                    <button class="astro-tab active" id="sun-sign-tab" title="Sun Sign"></button>
+                    <button class="astro-tab" id="element-tab" title="Element"></button>
+                </div>
+                <div class="astro-content" id="astro-content"></div>
+            </div>
+        </div>
+        <div class="quadrant bottom-left">
+            <h2>Con Giáp</h2>
+            <div id="eastern-results">
+                <div class="zodiac-display" id="zodiac-display"></div>
+                <div class="zodiac-explanation" id="zodiac-explanation"></div>
+            </div>
+        </div>
+        <div class="quadrant bottom-right" id="form-quadrant">
+            <div class="form-shape form-shape1"></div>
+            <div class="form-shape form-shape2"></div>
+            <div class="form-shape form-shape3"></div>
+            <div class="form-shape form-shape4"></div>
+            <div class="form-shape form-shape7"></div>
+            <h2>Định Hướng Cá Nhân</h2>
+            <div id="career-guide">
+                <p style="margin: 0;">Những phân tích trên là bước khởi đầu trên hành trình khám phá bản thân. Để nhận được lộ trình phát triển sự nghiệp chi tiết và phù hợp nhất với bạn, hãy cung cấp thêm một vài thông tin dưới đây. Các chuyên viên của T&A Lab sẽ kết nối và tư vấn 1-1, giúp bạn định hình con đường tương lai.</p>
+                <form class="info-form" id="info-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="phone">Số Điện Thoại</label>
+                            <input type="tel" id="phone" name="phone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <div class="email-group">
+                                <input type="text" id="email" name="email" required>
+                                <span id="email-domain" class="editable-domain" contenteditable="true">@gmail.com</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="hobby">Sở Thích</label>
+                            <input type="text" id="hobby" name="hobby" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="desired-major">Chuyên ngành mong muốn</label>
+                            <input type="text" id="desired-major" name="desired-major" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Một chút mô tả về bản thân</label>
+                        <textarea id="description" name="description" rows="2" required></textarea>
+                    </div>
+                    <div class="form-row" style="align-items: center;">
+                        <button type="submit" class="submit-info-btn" style="flex: 1;">Gửi</button>
+                        <div id="download-btn-container" style="flex: 1;">
+                            <button type="button" id="download-pdf-btn" class="submit-info-btn" style="background: linear-gradient(90deg, #28a745, #1e7e34); display: none; width: 100%;">Tải Xuống Báo Cáo PDF</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading-dialog-overlay" class="dialog-overlay">
+        <div class="dialog-box">
+            <div id="loading-spinner" class="spinner"></div>
+            <p id="dialog-message">Vui lòng chờ trong khi chúng tôi xử lý yêu cầu của bạn. Không đóng cửa sổ này.</p>
+            <button id="close-dialog-btn" class="dialog-close-btn" style="display: none;">Đóng</button>
+        </div>
+    </div>
+
+    <script>
+        let discChart = null; // Variable to hold the chart instance
+
+        const iconMap = {
+            // Sun Signs
+            "Bạch Dương": "assets/svgs/aries-svgrepo-com.svg",
+            "Kim Ngưu": "assets/svgs/taurus-svgrepo-com.svg",
+            "Song Tử": "assets/svgs/gemini-svgrepo-com.svg",
+            "Cự Giải": "assets/svgs/cancer-svgrepo-com.svg",
+            "Sư Tử": "assets/svgs/leo-svgrepo-com.svg",
+            "Xử Nữ": "assets/svgs/virgo-svgrepo-com.svg",
+            "Thiên Bình": "assets/svgs/libra-svgrepo-com.svg",
+            "Bọ Cạp": "assets/svgs/scorpio-svgrepo-com.svg",
+            "Nhân Mã": "assets/svgs/sagittarius-svgrepo-com.svg",
+            "Ma Kết": "assets/svgs/capricorn-svgrepo-com.svg",
+            "Bảo Bình": "assets/svgs/aquarius-svgrepo-com.svg",
+            "Song Ngư": "assets/svgs/pisces-svgrepo-com.svg",
+            // Elements
+            "Hỏa": "assets/svgs/fire-element.svg",
+            "Thổ": "assets/svgs/earth-element.svg",
+            "Khí": "assets/svgs/air-element.svg",
+            "Nước": "assets/svgs/water-element.svg"
+        };
+
+        const vietnamZodiacMap = {
+            "Tý": "assets/svgs/rat-svgrepo-com.svg",
+            "Sửu": "assets/svgs/water-buffalo-svgrepo-com.svg",
+            "Dần": "assets/svgs/tiger-svgrepo-com.svg",
+            "Mão": "assets/svgs/cat-svgrepo-com.svg",
+            "Thìn": "assets/svgs/dragon-svgrepo-com.svg",
+            "Tỵ": "assets/svgs/snake-svgrepo-com.svg",
+            "Ngọ": "assets/svgs/horse-7-svgrepo-com.svg",
+            "Mùi": "assets/svgs/goat-svgrepo-com.svg",
+            "Thân": "assets/svgs/monkey-svgrepo-com.svg",
+            "Dậu": "assets/svgs/chicken-1-svgrepo-com.svg",
+            "Tuất": "assets/svgs/dog-svgrepo-com.svg",
+            "Hợi": "assets/svgs/pig-svgrepo-com.svg"
+        };
+
+        let analysisData = null;
+
+        function displayAnalysis(data) {
+            // Render DISC Chart
+            if (data && data.DISC_result) {
+                const discChartCanvas = document.getElementById('disc-chart');
+                if (discChartCanvas) {
+                    const ctx = discChartCanvas.getContext('2d');
+                    const totalScore = data.DISC_result.D_score + data.DISC_result.I_score + data.DISC_result.S_score + data.DISC_result.C_score;
+                    discChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: [''], // Single bar
+                            datasets: [
+                                { label: 'D', data: [data.DISC_result.D_score], backgroundColor: 'rgba(255, 99, 132, 0.8)' },
+                                { label: 'I', data: [data.DISC_result.I_score], backgroundColor: 'rgba(54, 162, 235, 0.8)' },
+                                { label: 'S', data: [data.DISC_result.S_score], backgroundColor: 'rgba(255, 206, 86, 0.8)' },
+                                { label: 'C', data: [data.DISC_result.C_score], backgroundColor: 'rgba(75, 192, 192, 0.8)' }
+                            ]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: true, position: 'top' },
+                                datalabels: {
+                                    color: '#ffffff',
+                                    font: function(context) {
+                                        const isMobile = window.innerWidth <= 768;
+                                        return { weight: 'bold', size: isMobile ? 10 : 12 };
+                                    },
+                                    formatter: (value) => {
+                                        const percentage = (value / totalScore * 100).toFixed(1);
+                                        if (percentage < 8) return '';
+                                        return `${value}\n(${percentage}%)`;
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: { stacked: true, display: false },
+                                y: { stacked: true, display: false }
+                            }
+                        }
+                    });
+                    const discExplanation = document.getElementById('disc-explanation');
+                    if (discExplanation) {
+                        discExplanation.innerHTML = `<p>${data.DISC_result.explaination ? data.DISC_result.explaination.replace(/\n/g, '<br>') : ''}</p>`;
+                    }
+                }
+            }
+
+            // Populate Astrology Section
+            if (data && data.astrology_result) {
+                const sunSignTab = document.getElementById('sun-sign-tab');
+                const elementTab = document.getElementById('element-tab');
+                const astroContent = document.getElementById('astro-content');
+
+                const sunSignIcon = iconMap[data.astrology_result.sun_sign];
+                const elementIcon = iconMap[data.astrology_result.element];
+
+                sunSignTab.innerHTML = sunSignIcon ? `<img src="${sunSignIcon}" alt="${data.astrology_result.sun_sign}">` : data.astrology_result.sun_sign;
+                elementTab.innerHTML = elementIcon ? `<img src="${elementIcon}" alt="${data.astrology_result.element}">` : data.astrology_result.element;
+                
+                astroContent.innerHTML = `<p>${data.astrology_result.sun_sign_explaination}</p>`;
+
+                sunSignTab.addEventListener('click', () => {
+                    sunSignTab.classList.add('active');
+                    elementTab.classList.remove('active');
+                    astroContent.innerHTML = `<p>${data.astrology_result.sun_sign_explaination}</p>`;
+                });
+
+                elementTab.addEventListener('click', () => {
+                    elementTab.classList.add('active');
+                    sunSignTab.classList.remove('active');
+                    astroContent.innerHTML = `<p>${data.astrology_result.element_explaination}</p>`;
+                });
+
+                // Populate Vietnamese Zodiac Section
+                const zodiacDisplay = document.getElementById('zodiac-display');
+                const zodiacExplanation = document.getElementById('zodiac-explanation');
+                const userSign = data.astrology_result.vietnam_zodiac_sign;
+                const userSignIconPath = vietnamZodiacMap[userSign];
+
+                if (userSign && userSignIconPath) {
+                    const icon = document.createElement('img');
+                    icon.src = userSignIconPath;
+                    icon.alt = userSign;
+                    zodiacDisplay.innerHTML = '';
+                    zodiacDisplay.appendChild(icon);
+                    zodiacExplanation.innerHTML = `<p>${data.astrology_result.vietnam_zodiac_sign_explaination}</p>`;
+                }
+            }
+        }
+
+        // Helper function to convert Blob to base64
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        // Helper function to convert base64 to Blob
+        function base64ToBlob(base64, mimeType) {
+            const byteCharacters = atob(base64.split(',')[1]);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            return new Blob([byteArray], { type: mimeType });
+        }
+
+        // Cache PDF to sessionStorage if under 1MB
+        async function cachePdf(formData, pdfBlob) {
+            const ONE_MB = 1 * 1024 * 1024;
+            if (pdfBlob.size < ONE_MB) {
+                try {
+                    const base64Pdf = await blobToBase64(pdfBlob);
+                    const cacheData = {
+                        formData: formData,
+                        pdf: base64Pdf,
+                        timestamp: Date.now()
+                    };
+                    sessionStorage.setItem('pdfCache', JSON.stringify(cacheData));
+                    console.log('PDF cached successfully. Size:', pdfBlob.size, 'bytes');
+                } catch (error) {
+                    console.warn('Failed to cache PDF:', error);
+                }
+            } else {
+                console.log('PDF too large to cache. Size:', pdfBlob.size, 'bytes');
+            }
+        }
+
+        // Get cached PDF if available
+        function getCachedPdf() {
+            try {
+                const cacheDataString = sessionStorage.getItem('pdfCache');
+                if (cacheDataString) {
+                    const cacheData = JSON.parse(cacheDataString);
+                    // Cache expires after 24 hours
+                    const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+                    if (Date.now() - cacheData.timestamp < TWENTY_FOUR_HOURS) {
+                        const pdfBlob = base64ToBlob(cacheData.pdf, 'application/pdf');
+                        return {
+                            formData: cacheData.formData,
+                            pdf: pdfBlob
+                        };
+                    } else {
+                        // Cache expired
+                        sessionStorage.removeItem('pdfCache');
+                    }
+                }
+            } catch (error) {
+                console.warn('Failed to get cached PDF:', error);
+                sessionStorage.removeItem('pdfCache');
+            }
+            return null;
+        }
+
+        window.addEventListener('load', () => {
+            const analysisDataString = sessionStorage.getItem('agentRequestData');
+            if (analysisDataString) {
+                analysisData = JSON.parse(analysisDataString);
+                displayAnalysis(analysisData.response);
+
+                // Check for cached PDF
+                const cachedData = getCachedPdf();
+                if (cachedData) {
+                    storedPdfBlob = cachedData.pdf;
+                    console.log('Loaded cached PDF');
+                    // Show download button if PDF is cached
+                    downloadPdfBtn.style.display = 'block';
+                    // Disable the submit button when cached PDF is available
+                    const submitBtn = infoForm.querySelector('button[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'Đã có báo cáo PDF';
+                        submitBtn.style.background = '#ccc';
+                        submitBtn.style.cursor = 'not-allowed';
+                    }
+                }
+            } else {
+                // Handle case where there is no data
+                document.querySelector('.quadrant-container').innerHTML = '<h1>Chưa có kết quả phân tích. Hãy <a href="agent.html">quay lại</a> và thực hiện điền thông tin.</h1>';
+            }
+        });
+
+        async function complex_analysis_request(name, birthdate, hobby, self_description, major) {
+            const agentUrl = "https://talab-landing-agent.talab304.online/api/v1/agent/complex_analysis"
+
+            const payload = {
+                name: name,
+                birthdate: birthdate,
+                hobby: hobby,
+                self_description: self_description,
+                major: major
+            }
+
+            const options = {
+                method: 'POST',
+                headers: {
+                    "Content-Type": 'application/json',
+                },
+                body: JSON.stringify(payload)
+            }
+
+            const res = await fetch(agentUrl, options);
+
+            if (!res.ok) {
+                if (res.status === 429) {
+                    throw new Error("RATE_LIMIT");
+                }
+                throw new Error(`Request failed: ${res.status} ${res.statusText}`);
+            }
+
+            return await res.blob();
+        }
+
+        async function send_pdf(name, phone, birthdate, hobby, yourself, desired, pdfBlob) {
+            const api_url = 'https://talab-opal.vercel.app/api/submit';
+
+
+            const formData = new FormData();
+            formData.append('name', name);
+            formData.append('phone', phone);
+            formData.append('dob', birthdate);
+            formData.append('hobbies', hobby);
+            formData.append('yourself', yourself);
+            formData.append('desired', desired);
+            formData.append('pdf', pdfBlob, 'report.pdf'); // append PDF as file
+
+            console.log(formData);
+
+            const res = await fetch(api_url, {
+                method: 'POST',
+                body: formData
+            });
+
+        }
+
+        // Temporary variable to store the generated PDF blob
+        let storedPdfBlob = null;
+
+        const infoForm = document.getElementById('info-form');
+        const downloadPdfBtn = document.getElementById('download-pdf-btn');
+        const loadingDialog = document.getElementById('loading-dialog-overlay');
+        const dialogMessage = document.getElementById('dialog-message');
+        const closeDialogBtn = document.getElementById('close-dialog-btn');
+        const loadingSpinner = document.getElementById('loading-spinner');
+
+        // Function to trigger PDF download
+        function downloadPdf() {
+            if (storedPdfBlob) {
+                const url = URL.createObjectURL(storedPdfBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'bao_cao_phan_tich.pdf';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } else {
+                alert('PDF chưa được tạo. Vui lòng gửi thông tin trước để tạo báo cáo.');
+            }
+        }
+
+        // Event listener for download button
+        downloadPdfBtn.addEventListener('click', downloadPdf);
+
+        infoForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            if (!analysisData || !analysisData.request) {
+                console.error("Analysis data is not available.");
+                alert("An error occurred. Please try again.");
+                return;
+            }
+
+            // Show loading dialog
+            dialogMessage.textContent = "Vui lòng chờ trong khi chúng tôi tạo báo cáo PDF của bạn...";
+            loadingSpinner.style.display = 'block';
+            closeDialogBtn.style.display = 'none';
+            loadingDialog.classList.add('visible');
+
+            const formData = {
+                name: analysisData.request.name,
+                birthdate: analysisData.request.birthdate,
+                phone: document.getElementById('phone').value,
+                email: document.getElementById('email').value + document.getElementById('email-domain').textContent,
+                hobby: document.getElementById('hobby').value,
+                major: document.getElementById('desired-major').value,
+                description: document.getElementById('description').value
+            };
+
+            console.log("User Info Submitted:", JSON.stringify(formData, null, 2));
+
+            try {
+                const pdf = await complex_analysis_request(formData.name, formData.birthdate, formData.hobby, formData.description, formData.major);
+
+                // Store the PDF blob for later download
+                storedPdfBlob = pdf;
+                console.log("pdf:", pdf);
+
+                // Cache PDF if under 1MB
+                await cachePdf(formData, pdf);
+
+                // Disable the submit button after successful PDF generation
+                const submitBtn = infoForm.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Đã có báo cáo PDF';
+                    submitBtn.style.background = '#ccc';
+                    submitBtn.style.cursor = 'not-allowed';
+                }
+
+                // Hide spinner and show success message with download button
+                loadingSpinner.style.display = 'none';
+                dialogMessage.textContent = "Báo cáo PDF đã được tạo thành công! Nhấn nút bên dưới để tải xuống.";
+                downloadPdfBtn.style.display = 'block'; // Show the download button
+                closeDialogBtn.style.display = 'block';
+                infoForm.reset(); // Reset form but keep the download button accessible
+
+                // Note: Temporarily disabling the send_pdf function call
+                // await send_pdf(formData.name, formData.phone, formData.birthdate, formData.hobby, formData.description, formData.major, pdf);
+
+            } catch (error) {
+                console.error("An error occurred during the request:", error);
+                loadingSpinner.style.display = 'none';
+                if (error.message === "RATE_LIMIT") {
+                    dialogMessage.textContent = "Hiện có quá nhiều người dùng đang truy cập. Vui lòng thử lại sau ít phút.";
+                } else {
+                    dialogMessage.textContent = "Đã xảy ra lỗi khi tạo báo cáo. Vui lòng thử lại.";
+                }
+                closeDialogBtn.style.display = 'block';
+            }
+        });
+
+        closeDialogBtn.addEventListener('click', () => {
+            loadingDialog.classList.remove('visible');
+
+            // If PDF was generated, keep the download button visible on the form
+            if (storedPdfBlob) {
+                downloadPdfBtn.style.display = 'block';
+            }
+        });
+
+        const emailInput = document.getElementById('email');
+        const emailDomain = document.getElementById('email-domain');
+
+        function adjustEmailInputPadding() {
+            const domainWidth = emailDomain.offsetWidth;
+            emailInput.style.paddingRight = `${domainWidth + 15}px`;
+        }
+
+        // Adjust padding on load
+        adjustEmailInputPadding();
+
+        // Adjust padding whenever the domain content changes
+        emailDomain.addEventListener('input', adjustEmailInputPadding);
+
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+</body>
