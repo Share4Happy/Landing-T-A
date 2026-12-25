@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Kết quả phân tích tính cách DISC, chiêm tinh học phương Tây, con giáp phương Đông và tạo báo cáo định hướng nghề nghiệp cá nhân từ iBeacon - Lab T&amp;A.">
     <title>Agent Analysis Results</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         #back-button {
@@ -86,17 +90,6 @@
             gap: 10px;
             width: 100%;
             border-bottom: 1px solid #ccc;
-        }
-        .astro-tab {
-            padding: 10px 15px;
-            cursor: pointer;
-            border: none;
-            background-color: transparent;
-            font-size: 1rem;
-            font-weight: 500;
-            color: #5a647b;
-            border-bottom: 3px solid transparent;
-            transition: all 0.3s ease;
         }
         .astro-tab {
             padding: 10px 15px;
@@ -434,8 +427,8 @@
             <h2>Chiêm Tinh Học</h2>
             <div id="astrology-results">
                 <div class="astro-tabs">
-                    <button class="astro-tab active" id="sun-sign-tab" title="Sun Sign"></button>
-                    <button class="astro-tab" id="element-tab" title="Element"></button>
+                    <button type="button" class="astro-tab active" id="sun-sign-tab" title="Sun Sign"></button>
+                    <button type="button" class="astro-tab" id="element-tab" title="Element"></button>
                 </div>
                 <div class="astro-content" id="astro-content"></div>
             </div>
@@ -499,7 +492,7 @@
         <div class="dialog-box">
             <div id="loading-spinner" class="spinner"></div>
             <p id="dialog-message">Vui lòng chờ trong khi chúng tôi xử lý yêu cầu của bạn. Không đóng cửa sổ này.</p>
-            <button id="close-dialog-btn" class="dialog-close-btn" style="display: none;">Đóng</button>
+            <button type="button" id="close-dialog-btn" class="dialog-close-btn" style="display: none;">Đóng</button>
         </div>
     </div>
 
@@ -544,22 +537,76 @@
 
         let analysisData = null;
 
+        function renderTextWithBreaks(container, text) {
+            if (!container) return;
+            container.textContent = '';
+            const paragraph = document.createElement('p');
+            const safeText = typeof text === 'string' ? text : (text == null ? '' : String(text));
+            const lines = safeText.split(/\r?\n/);
+            lines.forEach((line, index) => {
+                if (index > 0) {
+                    paragraph.appendChild(document.createElement('br'));
+                }
+                paragraph.appendChild(document.createTextNode(line));
+            });
+            container.appendChild(paragraph);
+        }
+
+        function setTabContent(tabEl, label, iconPath) {
+            if (!tabEl) return;
+            const safeLabel = typeof label === 'string' ? label : (label == null ? '' : String(label));
+            tabEl.textContent = '';
+            if (iconPath) {
+                const img = document.createElement('img');
+                img.src = iconPath;
+                img.alt = safeLabel;
+                tabEl.appendChild(img);
+            } else {
+                tabEl.textContent = safeLabel;
+            }
+        }
+
+        function showMissingAnalysisMessage() {
+            const container = document.querySelector('.quadrant-container');
+            if (!container) return;
+            container.textContent = '';
+            const heading = document.createElement('h1');
+            heading.appendChild(document.createTextNode('Chưa có kết quả phân tích. Hãy '));
+            const link = document.createElement('a');
+            link.href = 'agent.html';
+            link.textContent = 'quay lại';
+            heading.appendChild(link);
+            heading.appendChild(document.createTextNode(' và thực hiện điền thông tin.'));
+            container.appendChild(heading);
+        }
+
         function displayAnalysis(data) {
             // Render DISC Chart
             if (data && data.DISC_result) {
                 const discChartCanvas = document.getElementById('disc-chart');
-                if (discChartCanvas) {
+                if (discChartCanvas && typeof Chart !== 'undefined') {
+                    if (typeof ChartDataLabels !== 'undefined') {
+                        Chart.register(ChartDataLabels);
+                    }
+                    if (discChart) {
+                        discChart.destroy();
+                        discChart = null;
+                    }
                     const ctx = discChartCanvas.getContext('2d');
-                    const totalScore = data.DISC_result.D_score + data.DISC_result.I_score + data.DISC_result.S_score + data.DISC_result.C_score;
+                    const dScore = Number.isFinite(Number(data.DISC_result.D_score)) ? Number(data.DISC_result.D_score) : 0;
+                    const iScore = Number.isFinite(Number(data.DISC_result.I_score)) ? Number(data.DISC_result.I_score) : 0;
+                    const sScore = Number.isFinite(Number(data.DISC_result.S_score)) ? Number(data.DISC_result.S_score) : 0;
+                    const cScore = Number.isFinite(Number(data.DISC_result.C_score)) ? Number(data.DISC_result.C_score) : 0;
+                    const totalScore = dScore + iScore + sScore + cScore;
                     discChart = new Chart(ctx, {
                         type: 'bar',
                         data: {
                             labels: [''], // Single bar
                             datasets: [
-                                { label: 'D', data: [data.DISC_result.D_score], backgroundColor: 'rgba(255, 99, 132, 0.8)' },
-                                { label: 'I', data: [data.DISC_result.I_score], backgroundColor: 'rgba(54, 162, 235, 0.8)' },
-                                { label: 'S', data: [data.DISC_result.S_score], backgroundColor: 'rgba(255, 206, 86, 0.8)' },
-                                { label: 'C', data: [data.DISC_result.C_score], backgroundColor: 'rgba(75, 192, 192, 0.8)' }
+                                { label: 'D', data: [dScore], backgroundColor: 'rgba(255, 99, 132, 0.8)' },
+                                { label: 'I', data: [iScore], backgroundColor: 'rgba(54, 162, 235, 0.8)' },
+                                { label: 'S', data: [sScore], backgroundColor: 'rgba(255, 206, 86, 0.8)' },
+                                { label: 'C', data: [cScore], backgroundColor: 'rgba(75, 192, 192, 0.8)' }
                             ]
                         },
                         options: {
@@ -575,9 +622,13 @@
                                         return { weight: 'bold', size: isMobile ? 10 : 12 };
                                     },
                                     formatter: (value) => {
-                                        const percentage = (value / totalScore * 100).toFixed(1);
-                                        if (percentage < 8) return '';
-                                        return `${value}\n(${percentage}%)`;
+                                        const numericValue = Number(value);
+                                        if (!Number.isFinite(numericValue) || !Number.isFinite(totalScore) || totalScore <= 0) {
+                                            return '';
+                                        }
+                                        const percentage = (numericValue / totalScore) * 100;
+                                        if (!Number.isFinite(percentage) || percentage < 8) return '';
+                                        return `${numericValue}\n(${percentage.toFixed(1)}%)`;
                                     }
                                 }
                             },
@@ -587,11 +638,9 @@
                             }
                         }
                     });
-                    const discExplanation = document.getElementById('disc-explanation');
-                    if (discExplanation) {
-                        discExplanation.innerHTML = `<p>${data.DISC_result.explaination ? data.DISC_result.explaination.replace(/\n/g, '<br>') : ''}</p>`;
-                    }
                 }
+                const discExplanation = document.getElementById('disc-explanation');
+                renderTextWithBreaks(discExplanation, data.DISC_result.explaination);
             }
 
             // Populate Astrology Section
@@ -600,39 +649,54 @@
                 const elementTab = document.getElementById('element-tab');
                 const astroContent = document.getElementById('astro-content');
 
-                const sunSignIcon = iconMap[data.astrology_result.sun_sign];
-                const elementIcon = iconMap[data.astrology_result.element];
+                const sunSign = data.astrology_result.sun_sign;
+                const element = data.astrology_result.element;
+                const sunSignIcon = sunSign && Object.prototype.hasOwnProperty.call(iconMap, sunSign) ? iconMap[sunSign] : null;
+                const elementIcon = element && Object.prototype.hasOwnProperty.call(iconMap, element) ? iconMap[element] : null;
 
-                sunSignTab.innerHTML = sunSignIcon ? `<img src="${sunSignIcon}" alt="${data.astrology_result.sun_sign}">` : data.astrology_result.sun_sign;
-                elementTab.innerHTML = elementIcon ? `<img src="${elementIcon}" alt="${data.astrology_result.element}">` : data.astrology_result.element;
-                
-                astroContent.innerHTML = `<p>${data.astrology_result.sun_sign_explaination}</p>`;
+                setTabContent(sunSignTab, sunSign, sunSignIcon);
+                setTabContent(elementTab, element, elementIcon);
 
-                sunSignTab.addEventListener('click', () => {
-                    sunSignTab.classList.add('active');
-                    elementTab.classList.remove('active');
-                    astroContent.innerHTML = `<p>${data.astrology_result.sun_sign_explaination}</p>`;
-                });
+                renderTextWithBreaks(astroContent, data.astrology_result.sun_sign_explaination);
 
-                elementTab.addEventListener('click', () => {
-                    elementTab.classList.add('active');
-                    sunSignTab.classList.remove('active');
-                    astroContent.innerHTML = `<p>${data.astrology_result.element_explaination}</p>`;
-                });
+                if (sunSignTab && elementTab) {
+                    sunSignTab.addEventListener('click', () => {
+                        sunSignTab.classList.add('active');
+                        elementTab.classList.remove('active');
+                        renderTextWithBreaks(astroContent, data.astrology_result.sun_sign_explaination);
+                    });
+
+                    elementTab.addEventListener('click', () => {
+                        elementTab.classList.add('active');
+                        sunSignTab.classList.remove('active');
+                        renderTextWithBreaks(astroContent, data.astrology_result.element_explaination);
+                    });
+                }
 
                 // Populate Vietnamese Zodiac Section
                 const zodiacDisplay = document.getElementById('zodiac-display');
                 const zodiacExplanation = document.getElementById('zodiac-explanation');
-                const userSign = data.astrology_result.vietnam_zodiac_sign;
-                const userSignIconPath = vietnamZodiacMap[userSign];
+                const rawUserSign = data.astrology_result.vietnam_zodiac_sign;
+                const userSign = typeof rawUserSign === 'string' ? rawUserSign : (rawUserSign == null ? '' : String(rawUserSign));
+                const userSignIconPath = userSign && Object.prototype.hasOwnProperty.call(vietnamZodiacMap, userSign)
+                    ? vietnamZodiacMap[userSign]
+                    : null;
 
-                if (userSign && userSignIconPath) {
-                    const icon = document.createElement('img');
-                    icon.src = userSignIconPath;
-                    icon.alt = userSign;
-                    zodiacDisplay.innerHTML = '';
-                    zodiacDisplay.appendChild(icon);
-                    zodiacExplanation.innerHTML = `<p>${data.astrology_result.vietnam_zodiac_sign_explaination}</p>`;
+                if (zodiacDisplay) {
+                    zodiacDisplay.textContent = '';
+                    if (userSign && userSignIconPath) {
+                        const icon = document.createElement('img');
+                        icon.src = userSignIconPath;
+                        icon.alt = userSign;
+                        zodiacDisplay.appendChild(icon);
+                    } else if (userSign) {
+                        const signText = document.createElement('p');
+                        signText.textContent = userSign;
+                        zodiacDisplay.appendChild(signText);
+                    }
+                }
+                if (userSign || data.astrology_result.vietnam_zodiac_sign_explaination) {
+                    renderTextWithBreaks(zodiacExplanation, data.astrology_result.vietnam_zodiac_sign_explaination);
                 }
             }
         }
@@ -647,15 +711,34 @@
             });
         }
 
-        // Helper function to convert base64 to Blob
+        // Helper function to convert base64 data URI to Blob
         function base64ToBlob(base64, mimeType) {
-            const byteCharacters = atob(base64.split(',')[1]);
-            const byteNumbers = new Array(byteCharacters.length);
-            for (let i = 0; i < byteCharacters.length; i++) {
-                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            if (typeof base64 !== 'string') {
+                throw new Error('Invalid base64 data URI.');
             }
-            const byteArray = new Uint8Array(byteNumbers);
-            return new Blob([byteArray], { type: mimeType });
+            const commaIndex = base64.indexOf(',');
+            if (commaIndex === -1) {
+                throw new Error('Invalid base64 data URI format.');
+            }
+            const header = base64.slice(0, commaIndex);
+            if (!header.startsWith('data:') || !header.includes(';base64')) {
+                throw new Error('Invalid base64 data URI header.');
+            }
+            const payload = base64.slice(commaIndex + 1).trim();
+            if (!payload) {
+                throw new Error('Empty base64 payload.');
+            }
+            try {
+                const byteCharacters = atob(payload);
+                const byteNumbers = new Array(byteCharacters.length);
+                for (let i = 0; i < byteCharacters.length; i++) {
+                    byteNumbers[i] = byteCharacters.charCodeAt(i);
+                }
+                const byteArray = new Uint8Array(byteNumbers);
+                return new Blob([byteArray], { type: mimeType });
+            } catch (error) {
+                throw new Error('Failed to decode base64 payload.');
+            }
         }
 
         // Cache PDF to sessionStorage if under 1MB
@@ -670,36 +753,47 @@
                         timestamp: Date.now()
                     };
                     sessionStorage.setItem('pdfCache', JSON.stringify(cacheData));
-                    console.log('PDF cached successfully. Size:', pdfBlob.size, 'bytes');
                 } catch (error) {
-                    console.warn('Failed to cache PDF:', error);
+                    console.warn('Failed to cache PDF.');
                 }
-            } else {
-                console.log('PDF too large to cache. Size:', pdfBlob.size, 'bytes');
             }
         }
 
-        // Get cached PDF if available
-        function getCachedPdf() {
+        // Get cached PDF if available and matching current user
+        function getCachedPdf(expectedName, expectedBirthdate) {
             try {
                 const cacheDataString = sessionStorage.getItem('pdfCache');
                 if (cacheDataString) {
                     const cacheData = JSON.parse(cacheDataString);
+                    if (!cacheData || typeof cacheData !== 'object') {
+                        sessionStorage.removeItem('pdfCache');
+                        return null;
+                    }
                     // Cache expires after 24 hours
                     const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
-                    if (Date.now() - cacheData.timestamp < TWENTY_FOUR_HOURS) {
+                    const isFresh = typeof cacheData.timestamp === 'number' && (Date.now() - cacheData.timestamp < TWENTY_FOUR_HOURS);
+                    if (!isFresh) {
+                        sessionStorage.removeItem('pdfCache');
+                        return null;
+                    }
+                    const matchesUser = Boolean(
+                        expectedName &&
+                        expectedBirthdate &&
+                        cacheData.formData &&
+                        typeof cacheData.formData === 'object' &&
+                        cacheData.formData.name === expectedName &&
+                        cacheData.formData.birthdate === expectedBirthdate
+                    );
+                    if (matchesUser) {
                         const pdfBlob = base64ToBlob(cacheData.pdf, 'application/pdf');
                         return {
                             formData: cacheData.formData,
                             pdf: pdfBlob
                         };
-                    } else {
-                        // Cache expired
-                        sessionStorage.removeItem('pdfCache');
                     }
                 }
             } catch (error) {
-                console.warn('Failed to get cached PDF:', error);
+                console.warn('Failed to get cached PDF.');
                 sessionStorage.removeItem('pdfCache');
             }
             return null;
@@ -707,29 +801,54 @@
 
         window.addEventListener('load', () => {
             const analysisDataString = sessionStorage.getItem('agentRequestData');
-            if (analysisDataString) {
-                analysisData = JSON.parse(analysisDataString);
-                displayAnalysis(analysisData.response);
+            if (!analysisDataString) {
+                showMissingAnalysisMessage();
+                return;
+            }
 
-                // Check for cached PDF
-                const cachedData = getCachedPdf();
-                if (cachedData) {
-                    storedPdfBlob = cachedData.pdf;
-                    console.log('Loaded cached PDF');
-                    // Show download button if PDF is cached
-                    downloadPdfBtn.style.display = 'block';
-                    // Disable the submit button when cached PDF is available
-                    const submitBtn = infoForm.querySelector('button[type="submit"]');
-                    if (submitBtn) {
-                        submitBtn.disabled = true;
-                        submitBtn.textContent = 'Đã có báo cáo PDF';
-                        submitBtn.style.background = '#ccc';
-                        submitBtn.style.cursor = 'not-allowed';
-                    }
+            let parsedData = null;
+            try {
+                parsedData = JSON.parse(analysisDataString);
+            } catch (error) {
+                console.warn('Failed to parse analysis data.');
+                sessionStorage.removeItem('agentRequestData');
+                showMissingAnalysisMessage();
+                return;
+            }
+
+            const hasValidShape = Boolean(
+                parsedData &&
+                typeof parsedData === 'object' &&
+                !Array.isArray(parsedData) &&
+                parsedData.request &&
+                typeof parsedData.request === 'object' &&
+                parsedData.response &&
+                typeof parsedData.response === 'object'
+            );
+
+            if (!hasValidShape) {
+                sessionStorage.removeItem('agentRequestData');
+                showMissingAnalysisMessage();
+                return;
+            }
+
+            analysisData = parsedData;
+            displayAnalysis(analysisData.response);
+
+            // Check for cached PDF matching current user
+            const cachedData = getCachedPdf(analysisData.request.name, analysisData.request.birthdate);
+            if (cachedData) {
+                storedPdfBlob = cachedData.pdf;
+                // Show download button if PDF is cached
+                downloadPdfBtn.style.display = 'block';
+                // Disable the submit button when cached PDF is available
+                const submitBtn = infoForm.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Đã có báo cáo PDF';
+                    submitBtn.style.background = '#ccc';
+                    submitBtn.style.cursor = 'not-allowed';
                 }
-            } else {
-                // Handle case where there is no data
-                document.querySelector('.quadrant-container').innerHTML = '<h1>Chưa có kết quả phân tích. Hãy <a href="agent.html">quay lại</a> và thực hiện điền thông tin.</h1>';
             }
         });
 
@@ -764,28 +883,6 @@
             return await res.blob();
         }
 
-        async function send_pdf(name, phone, birthdate, hobby, yourself, desired, pdfBlob) {
-            const api_url = 'https://talab-opal.vercel.app/api/submit';
-
-
-            const formData = new FormData();
-            formData.append('name', name);
-            formData.append('phone', phone);
-            formData.append('dob', birthdate);
-            formData.append('hobbies', hobby);
-            formData.append('yourself', yourself);
-            formData.append('desired', desired);
-            formData.append('pdf', pdfBlob, 'report.pdf'); // append PDF as file
-
-            console.log(formData);
-
-            const res = await fetch(api_url, {
-                method: 'POST',
-                body: formData
-            });
-
-        }
-
         // Temporary variable to store the generated PDF blob
         let storedPdfBlob = null;
 
@@ -818,10 +915,37 @@
         infoForm.addEventListener('submit', async (event) => {
             event.preventDefault();
 
+            const submitBtn = infoForm.querySelector('button[type="submit"]');
+            if (submitBtn && submitBtn.disabled) {
+                return;
+            }
+
             if (!analysisData || !analysisData.request) {
                 console.error("Analysis data is not available.");
                 alert("An error occurred. Please try again.");
                 return;
+            }
+
+            const rawEmailInput = emailInput.value.trim();
+            const rawDomain = emailDomain.textContent.trim();
+            let fullEmail = rawEmailInput;
+            if (!rawEmailInput.includes('@')) {
+                const domainPattern = /^@[^\s@]+\.[^\s@]+$/;
+                if (!domainPattern.test(rawDomain)) {
+                    loadingSpinner.style.display = 'none';
+                    dialogMessage.textContent = "Tên miền email không hợp lệ (ví dụ: @gmail.com).";
+                    closeDialogBtn.style.display = 'block';
+                    loadingDialog.classList.add('visible');
+                    return;
+                }
+                fullEmail = rawEmailInput + rawDomain;
+            }
+
+            const originalSubmitText = submitBtn ? submitBtn.textContent : 'Gửi';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Đang xử lý...';
+                submitBtn.style.cursor = 'wait';
             }
 
             // Show loading dialog
@@ -833,27 +957,23 @@
             const formData = {
                 name: analysisData.request.name,
                 birthdate: analysisData.request.birthdate,
-                phone: document.getElementById('phone').value,
-                email: document.getElementById('email').value + document.getElementById('email-domain').textContent,
-                hobby: document.getElementById('hobby').value,
-                major: document.getElementById('desired-major').value,
-                description: document.getElementById('description').value
+                phone: document.getElementById('phone').value.trim(),
+                email: fullEmail,
+                hobby: document.getElementById('hobby').value.trim(),
+                major: document.getElementById('desired-major').value.trim(),
+                description: document.getElementById('description').value.trim()
             };
-
-            console.log("User Info Submitted:", JSON.stringify(formData, null, 2));
 
             try {
                 const pdf = await complex_analysis_request(formData.name, formData.birthdate, formData.hobby, formData.description, formData.major);
 
                 // Store the PDF blob for later download
                 storedPdfBlob = pdf;
-                console.log("pdf:", pdf);
 
                 // Cache PDF if under 1MB
                 await cachePdf(formData, pdf);
 
                 // Disable the submit button after successful PDF generation
-                const submitBtn = infoForm.querySelector('button[type="submit"]');
                 if (submitBtn) {
                     submitBtn.disabled = true;
                     submitBtn.textContent = 'Đã có báo cáo PDF';
@@ -868,11 +988,14 @@
                 closeDialogBtn.style.display = 'block';
                 infoForm.reset(); // Reset form but keep the download button accessible
 
-                // Note: Temporarily disabling the send_pdf function call
-                // await send_pdf(formData.name, formData.phone, formData.birthdate, formData.hobby, formData.description, formData.major, pdf);
-
             } catch (error) {
-                console.error("An error occurred during the request:", error);
+                console.error("Complex analysis request failed.");
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalSubmitText || 'Gửi';
+                    submitBtn.style.background = '';
+                    submitBtn.style.cursor = '';
+                }
                 loadingSpinner.style.display = 'none';
                 if (error.message === "RATE_LIMIT") {
                     dialogMessage.textContent = "Hiện có quá nhiều người dùng đang truy cập. Vui lòng thử lại sau ít phút.";
@@ -900,6 +1023,12 @@
             emailInput.style.paddingRight = `${domainWidth + 15}px`;
         }
 
+        // Reset editable email domain when form resets
+        infoForm.addEventListener('reset', () => {
+            emailDomain.textContent = '@gmail.com';
+            adjustEmailInputPadding();
+        });
+
         // Adjust padding on load
         adjustEmailInputPadding();
 
@@ -907,6 +1036,7 @@
         emailDomain.addEventListener('input', adjustEmailInputPadding);
 
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
 </body>
+</html>

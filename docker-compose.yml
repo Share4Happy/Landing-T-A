@@ -6,10 +6,21 @@ services:
       context: .
       dockerfile: Dockerfile
     image: talab-landing-web
+    env_file:
+      - .env
+    environment:
+      - CHATBOT_API_KEY=${CHATBOT_API_KEY:?CHATBOT_API_KEY must be set in .env}
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8000/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
-        - nginx_proxy
+      - nginx_proxy
 
 networks:
   nginx_proxy:
     external: true
-

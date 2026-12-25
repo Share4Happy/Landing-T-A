@@ -1,12 +1,12 @@
 // Chat Bot Functionality
 document.addEventListener('DOMContentLoaded', function() {
-  // API config for chat bot
-  const API_URL = "https://agent.s4h.edu.vn/api/chat";
+  // API config for chat bot (proxied via nginx /api/chat, which injects X-API-Key from .env)
+  const API_URL = "/api/chat";
   const API_HEADERS = {
-    "Content-Type": "application/json",
-    "X-API-Key": "1bd171e758ee9c6ff2d94eb91a31c9866f153b5661ff80ee"
+    "Content-Type": "application/json"
   };
   const AGENT_ID = "b6d8d9c9-dca1-4208-be00-d72a75fdc170";
+  const SPECIAL_CHECKIN_LINK = "https://checkin.s4h.edu.vn/register";
   
   // Conversation history with initial welcome message
   let conversationHistory = [
@@ -19,20 +19,20 @@ document.addEventListener('DOMContentLoaded', function() {
   // Add chat bot HTML to the page
   const chatBotHTML = `
     <div class="chat-bot-container">
-      <div class="chat-bot-button">
+      <div class="chat-bot-button" role="button" tabindex="0" aria-label="Mở/đóng hộp chat">
         <i class="lni lni-comments"></i>
       </div>
       <div class="chat-bot-window">
         <div class="chat-bot-header">
           <h4><strong>CHAT VỚI T&A LAB</strong></h4>
-          <div class="chat-bot-close">×</div>
+          <div class="chat-bot-close" role="button" tabindex="0" aria-label="Đóng hộp chat">×</div>
         </div>
         <div class="chat-bot-messages">
           <div class="chat-message bot-message"></div>
         </div>
         <div class="chat-bot-input">
           <input type="text" placeholder="Nhập tin nhắn của bạn..." />
-          <button>
+          <button type="button" aria-label="Gửi tin nhắn">
             <i class="lni lni-arrow-right"></i>
           </button>
         </div>
@@ -58,21 +58,16 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Add the welcome message with typing animation
     const welcomeMessage = "**Xin chào!** T&A Lab có thể giúp gì cho bạn?";
-    const formattedMessage = formatMessage(welcomeMessage);
-    
-    // Create temporary container for HTML content
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = formattedMessage;
-    
-    // Extract the text and tags
-    const contentParts = extractContentParts(tempDiv);
+    const fragment = buildMessageFragment(welcomeMessage);
+    const steps = [];
+    buildTypingPlan(fragment, initialMessage, steps);
     
     // Start typing the welcome message
-    typeMessage(initialMessage, contentParts, 0);
+    typeMessage(initialMessage, steps, 0);
   }, 500);
   
   // Toggle chat window with smooth animation
-  chatBotButton.addEventListener('click', () => {
+  function toggleChatWindow() {
     chatBotWindow.classList.toggle('active');
     if (chatBotWindow.classList.contains('active')) {
       chatBotInput.focus();
@@ -89,24 +84,44 @@ document.addEventListener('DOMContentLoaded', function() {
         chatBotButton.querySelector('i').className = 'lni lni-comments';
       }, 300);
     }
-  });
+  }
   
-  // Close chat window with smooth animation
-  chatBotClose.addEventListener('click', (e) => {
-    e.stopPropagation();
+  function closeChatWindow(e) {
+    if (e) e.stopPropagation();
     chatBotWindow.classList.remove('active');
     
     // Change back icon when closing
     setTimeout(() => {
       chatBotButton.querySelector('i').className = 'lni lni-comments';
     }, 300);
-  });
+  }
+  
+  function handleActivationKey(callback) {
+    return (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        callback(e);
+      }
+    };
+  }
+  
+  chatBotButton.addEventListener('click', toggleChatWindow);
+  chatBotButton.addEventListener('keydown', handleActivationKey(toggleChatWindow));
+  
+  // Close chat window with smooth animation
+  chatBotClose.addEventListener('click', closeChatWindow);
+  chatBotClose.addEventListener('keydown', handleActivationKey(closeChatWindow));
   
   // Create typing indicator element
   function showTypingIndicator() {
     const typingIndicator = document.createElement('div');
     typingIndicator.classList.add('typing-indicator');
-    typingIndicator.innerHTML = '<div class="typing-bubble"><span></span><span></span><span></span></div>';
+    const typingBubble = document.createElement('div');
+    typingBubble.classList.add('typing-bubble');
+    for (let i = 0; i < 3; i++) {
+      typingBubble.appendChild(document.createElement('span'));
+    }
+    typingIndicator.appendChild(typingBubble);
     chatBotMessages.appendChild(typingIndicator);
     chatBotMessages.scrollTop = chatBotMessages.scrollHeight;
     return typingIndicator;
@@ -166,6 +181,16 @@ document.addEventListener('DOMContentLoaded', function() {
       });
   }
   
+  // Find the most recent user message (compatible with older browsers without Array.prototype.findLast)
+  function getLastUserMessage(history) {
+    for (let i = history.length - 1; i >= 0; i--) {
+      if (history[i] && history[i].role === 'user') {
+        return history[i].content || '';
+      }
+    }
+    return '';
+  }
+
   // Get a response from the API
   async function getBotResponse() {
     try {
@@ -180,22 +205,25 @@ document.addEventListener('DOMContentLoaded', function() {
         body: JSON.stringify(payload)
       });
       
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      
       const data = await response.json();
       
       // Extract response from API
-      if (data.success && data.message && data.message.length > 0 && 
-          data.message[0].role === "assistant") {
+      if (data && data.success && Array.isArray(data.message) && data.message.length > 0 &&
+          data.message[0] && data.message[0].role === 'assistant' &&
+          typeof data.message[0].content === 'string') {
         return data.message[0].content;
       } else {
         // Fallback if API response format is unexpected
-        const lastUserMessage = conversationHistory.findLast(msg => msg.role === "user")?.content || "";
-        return getFallbackResponse(lastUserMessage);
+        return getFallbackResponse(getLastUserMessage(conversationHistory));
       }
     } catch (error) {
       console.error('API Error:', error);
       // Use fallback responses if API fails
-      const lastUserMessage = conversationHistory.findLast(msg => msg.role === "user")?.content || "";
-      return getFallbackResponse(lastUserMessage);
+      return getFallbackResponse(getLastUserMessage(conversationHistory));
     }
   }
   
@@ -244,12 +272,11 @@ document.addEventListener('DOMContentLoaded', function() {
     messageElement.classList.add('chat-message');
     messageElement.classList.add(sender + '-message');
     
-    // Format the message with Markdown-like syntax
-    const formattedMessage = formatMessage(message);
+    const fragment = buildMessageFragment(message);
     
     // For user messages, show immediately
     if (sender === 'user') {
-      messageElement.innerHTML = formattedMessage;
+      messageElement.appendChild(fragment);
       chatBotMessages.appendChild(messageElement);
       
       // Force reflow for animation to work properly
@@ -262,25 +289,11 @@ document.addEventListener('DOMContentLoaded', function() {
       setTimeout(() => {
         messageElement.style.opacity = '1';
       }, 10);
-      
-      // Make links clickable
-      const links = messageElement.querySelectorAll('a');
-      links.forEach(link => {
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-      });
     } 
     // For bot messages, show typing effect
     else {
-      // Create temporary container for HTML content
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = formattedMessage;
-      
-      // Extract the text and tags to preserve formatting
-      const contentParts = extractContentParts(tempDiv);
-      
-      // Create an empty container initially
-      messageElement.innerHTML = '';
+      const steps = [];
+      buildTypingPlan(fragment, messageElement, steps);
       chatBotMessages.appendChild(messageElement);
       
       // Force reflow and make element visible for typing effect
@@ -291,86 +304,63 @@ document.addEventListener('DOMContentLoaded', function() {
       chatBotMessages.scrollTop = chatBotMessages.scrollHeight;
       
       // Start typing effect
-      typeMessage(messageElement, contentParts, 0);
+      typeMessage(messageElement, steps, 0);
     }
   }
   
-  // Extract text and HTML tags to preserve formatting during typing animation
-  function extractContentParts(element) {
-    const parts = [];
-    
-    function processNode(node) {
-      if (node.nodeType === Node.TEXT_NODE) {
-        // For text nodes, split into characters
-        const text = node.textContent;
-        if (text.trim()) {
-          parts.push({ type: 'text', content: text });
+  // Build a linear plan of safe DOM insertions and Text node typing steps
+  function buildTypingPlan(sourceNode, targetParent, steps) {
+    Array.from(sourceNode.childNodes).forEach(child => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        if (child.data.length > 0) {
+          steps.push({ type: 'text', parent: targetParent, text: child.data });
         }
-      } 
-      else if (node.nodeType === Node.ELEMENT_NODE) {
-        // For HTML elements, preserve them entirely
-        parts.push({ type: 'element', content: node.outerHTML });
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        if (child.tagName === 'BR') {
+          steps.push({ type: 'element', parent: targetParent, node: document.createElement('br') });
+        } else {
+          const clone = child.cloneNode(false);
+          steps.push({ type: 'element', parent: targetParent, node: clone });
+          buildTypingPlan(child, clone, steps);
+        }
       }
-      
-      // Process child nodes
-      if (node.childNodes && node.childNodes.length > 0) {
-        Array.from(node.childNodes).forEach(child => {
-          if (node.nodeType === Node.ELEMENT_NODE && 
-              (node.tagName === 'STRONG' || node.tagName === 'EM' || 
-               node.tagName === 'A' || node.tagName === 'DIV')) {
-            // Skip processing inside these elements as we handle them as whole elements
-          } else {
-            processNode(child);
-          }
-        });
-      }
-    }
-    
-    Array.from(element.childNodes).forEach(processNode);
-    return parts;
+    });
   }
   
-  // Type message character by character with proper speed
-  function typeMessage(element, parts, index) {
-    if (index >= parts.length) {
+  // Type message character by character using Text nodes (no innerHTML mutation)
+  function typeMessage(element, steps, index) {
+    if (index >= steps.length) {
       // Add class when typing is done to remove the cursor
       element.classList.add('typing-done');
-      
-      // Make links clickable when typing is done
-      const links = element.querySelectorAll('a');
-      links.forEach(link => {
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-      });
       return;
     }
     
-    const part = parts[index];
+    const step = steps[index];
     
-    if (part.type === 'element') {
-      // Add HTML elements all at once
-      element.innerHTML += part.content;
-      setTimeout(() => typeMessage(element, parts, index + 1), 30);
-    } 
-    else if (part.type === 'text') {
-      // Type text character by character
+    if (step.type === 'element') {
+      step.parent.appendChild(step.node);
+      chatBotMessages.scrollTop = chatBotMessages.scrollHeight;
+      setTimeout(() => typeMessage(element, steps, index + 1), 0);
+    } else if (step.type === 'text') {
+      const textNode = document.createTextNode('');
+      step.parent.appendChild(textNode);
+      const chars = Array.from(step.text);
       let charIndex = 0;
-      const text = part.content;
       
       function typeChar() {
-        if (charIndex < text.length) {
-          element.innerHTML += text.charAt(charIndex);
+        if (charIndex < chars.length) {
+          textNode.data += chars[charIndex];
           charIndex++;
           
           // Scroll to bottom as we type
           chatBotMessages.scrollTop = chatBotMessages.scrollHeight;
           
           // Randomize typing speed slightly for natural effect
-          const delay = Math.floor(Math.random() * 20) + 15; 
+          const delay = Math.floor(Math.random() * 20) + 15;
           setTimeout(typeChar, delay);
         } else {
-          // Move to next part when done with this text
-          setTimeout(() => typeMessage(element, parts, index + 1), 30);
+          // Move to next step when done with this text node
+          setTimeout(() => typeMessage(element, steps, index + 1), 20);
         }
       }
       
@@ -378,52 +368,120 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
   
-  // Format message with Markdown-like syntax
-  function formatMessage(text) {
-    if (!text) return '';
-    
-    // Đặt placeholder cho link đặc biệt
-    const specialLink = 'https://checkin.s4h.edu.vn/register';
-    const specialPlaceholder = '__SPECIAL_CHECKIN_LINK__';
-    text = text.replace(new RegExp(specialLink, 'g'), specialPlaceholder);
-
-    // Xử lý các link khác (không phải placeholder)
-    text = text.replace(
-      /(https?:\/\/[^\s]+)/g,
-      function(match) {
-        if (match === specialPlaceholder) return match;
-        return '<a href="' + match + '" class="chat-link" target="_blank" rel="noopener noreferrer">' + match + '</a>';
+  // Strip trailing sentence punctuation from URLs while preserving balanced parentheses
+  function splitTrailingPunctuation(rawUrl) {
+    let url = rawUrl;
+    let trailing = '';
+    while (url.length > 0) {
+      const lastChar = url.charAt(url.length - 1);
+      if ('.,!?;:\'"]}'.indexOf(lastChar) !== -1) {
+        trailing = lastChar + trailing;
+        url = url.slice(0, -1);
+      } else if (lastChar === ')') {
+        const openCount = (url.match(/\(/g) || []).length;
+        const closeCount = (url.match(/\)/g) || []).length;
+        if (closeCount > openCount) {
+          trailing = lastChar + trailing;
+          url = url.slice(0, -1);
+        } else {
+          break;
+        }
+      } else {
+        break;
       }
-    );
-
-    // Thay thế placeholder bằng HTML đúng cho link đặc biệt
-    text = text.replace(
-      new RegExp(specialPlaceholder, 'g'),
-      '<a href="https://checkin.s4h.edu.vn/register" class="chat-link" onclick="window.location.href=\'https://checkin.s4h.edu.vn/register\';return false;">https://checkin.s4h.edu.vn/register</a>'
-    );
+    }
+    return { url, trailing };
+  }
+  
+  // Build a validated anchor element (http/https only), falling back to plain text
+  function appendSafeLink(parent, rawUrl) {
+    const { url, trailing } = splitTrailingPunctuation(rawUrl);
+    let parsed = null;
+    try {
+      parsed = new URL(url);
+    } catch (e) {
+      parsed = null;
+    }
     
-    // Bold text with **text**
-    text = text.replace(
-      /\*\*(.*?)\*\*/g, 
-      '<strong>$1</strong>'
-    );
+    if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
+      parent.appendChild(document.createTextNode(rawUrl));
+      return;
+    }
     
-    // Italic text with *text*
-    text = text.replace(
-      /\*(.*?)\*/g, 
-      '<em>$1</em>'
-    );
+    const link = document.createElement('a');
+    link.className = 'chat-link';
+    if (url === SPECIAL_CHECKIN_LINK || parsed.href === SPECIAL_CHECKIN_LINK) {
+      link.href = SPECIAL_CHECKIN_LINK;
+      link.textContent = SPECIAL_CHECKIN_LINK;
+    } else {
+      link.href = parsed.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = url;
+    }
+    parent.appendChild(link);
     
-    // Bullet points
-    text = text.replace(
-      /- (.*?)(?:\n|$)/g, 
-      '<div class="chat-bullet">• $1</div>'
-    );
+    if (trailing) {
+      parent.appendChild(document.createTextNode(trailing));
+    }
+  }
+  
+  // Tokenize inline Markdown subset (**bold**, *italic*, http/https URLs) safely into DOM nodes
+  function appendInlineNodes(parent, text) {
+    const inlinePattern = /https?:\/\/[^\s<>"'`]+|\*\*([\s\S]+?)\*\*|\*([^\s*](?:[^*]*[^\s*])?)\*/g;
+    let lastIndex = 0;
+    let match;
     
-    // Handle line breaks
-    text = text.replace(/\n/g, '<br>');
+    while ((match = inlinePattern.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      
+      if (match[1] !== undefined) {
+        const strong = document.createElement('strong');
+        appendInlineNodes(strong, match[1]);
+        parent.appendChild(strong);
+      } else if (match[2] !== undefined) {
+        const em = document.createElement('em');
+        appendInlineNodes(em, match[2]);
+        parent.appendChild(em);
+      } else {
+        appendSafeLink(parent, match[0]);
+      }
+      
+      lastIndex = inlinePattern.lastIndex;
+    }
     
-    return text;
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+  
+  // Build safe DocumentFragment from a Markdown-subset string
+  function buildMessageFragment(rawText) {
+    const fragment = document.createDocumentFragment();
+    if (rawText === null || rawText === undefined) return fragment;
+    
+    const normalized = String(rawText).replace(/\r\n?/g, '\n');
+    const lines = normalized.split('\n');
+    
+    lines.forEach((line, index) => {
+      const bulletMatch = line.match(/^\s*- (.*)$/);
+      if (bulletMatch) {
+        const bulletDiv = document.createElement('div');
+        bulletDiv.className = 'chat-bullet';
+        bulletDiv.appendChild(document.createTextNode('• '));
+        appendInlineNodes(bulletDiv, bulletMatch[1]);
+        fragment.appendChild(bulletDiv);
+      } else {
+        appendInlineNodes(fragment, line);
+        if (index < lines.length - 1) {
+          fragment.appendChild(document.createElement('br'));
+        }
+      }
+    });
+    
+    return fragment;
   }
   
   // Send message on button click with ripple effect
@@ -451,7 +509,7 @@ document.addEventListener('DOMContentLoaded', function() {
   });
   
   // Send message on Enter key press
-  chatBotInput.addEventListener('keypress', (e) => {
+  chatBotInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       sendMessage();
     }

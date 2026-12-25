@@ -1,0 +1,31 @@
+# Version control & local metadata
+.git
+.gitignore
+.gitattributes
+.dockerignore
+
+# Non-production / archived directories
+archive
+sun_signs
+
+# Logs, diffs, and documentation
+serve.log
+diff
+*.log
+*.md
+.env*
+
+# Container config
+Dockerfile
+docker-compose.yml
+
+# Unused / source-only assets
+assets/scss
+assets/css/combined.min.css
+assets/css/critical.min.css
+assets/js/combined.min.js
+assets/js/fetch-sheet.js
+assets/js/modifyVideoUrl.js
+assets/js/video-customization.js
+assets/js/scrolling-nav.js
+assets/js/v-stats.js

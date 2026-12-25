@@ -17,11 +17,21 @@ $(function() {
     // Use event delegation for better performance
     $(document).on('click', '.navbar-nav a', function() {
         $navbarCollapse.removeClass('show');
-        $navbarToggler.removeClass('active');
+        $navbarToggler.removeClass('active').attr('aria-expanded', 'false');
     });
     
     $navbarToggler.on('click', function() {
-        $(this).toggleClass('active');
+        const $toggler = $(this);
+        $toggler.toggleClass('active');
+        $toggler.attr('aria-expanded', $toggler.hasClass('active') ? 'true' : 'false');
+    });
+
+    $navbarCollapse.on('shown.bs.collapse', function() {
+        $navbarToggler.addClass('active').attr('aria-expanded', 'true');
+    });
+
+    $navbarCollapse.on('hidden.bs.collapse', function() {
+        $navbarToggler.removeClass('active').attr('aria-expanded', 'false');
     });
     
     
@@ -59,8 +69,13 @@ $(function() {
     
     const $testimonialAuthor = $('.testimonial_author_active');
     const $testimonialContent = $('.testimonial_content_active');
+    const hasVisibleTestimonial =
+        $testimonialAuthor.length &&
+        $testimonialContent.length &&
+        !$testimonialAuthor.closest('[hidden]').length &&
+        !$testimonialContent.closest('[hidden]').length;
     
-    if ($testimonialAuthor.length) {
+    if (hasVisibleTestimonial) {
         $testimonialAuthor.slick({
             slidesToShow: 1,
             slidesToScroll: 1,
@@ -70,9 +85,7 @@ $(function() {
             asNavFor: '.testimonial_content_active',
             lazyLoad: 'ondemand'
         });
-    }
     
-    if ($testimonialContent.length) {
         $testimonialContent.slick({
             slidesToShow: 1,
             slidesToScroll: 1,

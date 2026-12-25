@@ -1,33 +1,21 @@
 /**
  * Image Optimization System
  * - Lazy Loading
- * - WebP Support Detection
  * - Responsive Images
  */
 
 (function() {
     'use strict';
 
-    // WebP Support Detection
-    function supportsWebP() {
-        return new Promise(resolve => {
-            const webP = new Image();
-            webP.onload = webP.onerror = () => resolve(webP.height === 2);
-            webP.src = 'data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAACyAgCdASoCAAIALmk0mk0iIiIiIgBoSygABc6WWgAA/veff/0PP8bA//LwYAAA';
-        });
-    }
-
     // Lazy Loading Implementation
     class LazyLoader {
         constructor() {
             this.images = [];
             this.imageObserver = null;
-            this.supportsWebP = false;
             this.init();
         }
 
-        async init() {
-            this.supportsWebP = await supportsWebP();
+        init() {
             this.setupIntersectionObserver();
             this.findImages();
         }
@@ -128,6 +116,7 @@
             'author-1.jpg': { width: 100, height: 100 },
             'author-2.jpg': { width: 100, height: 100 },
             'author-3.jpg': { width: 100, height: 100 },
+            'donors.jpg': { width: 1500, height: 317 },
             'header_app.png': { width: 400, height: 600 },
             'logo.png': { width: 120, height: 40 },
             'logo-2.png': { width: 120, height: 40 }

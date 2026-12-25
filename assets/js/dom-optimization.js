@@ -19,9 +19,21 @@
         init() {
             // Pre-cache frequently used elements
             this.cacheCommonElements();
-            
+
             // Set up batch processing
             this.setupBatchProcessing();
+        }
+
+        setupBatchProcessing() {
+            this.pendingOperations = [];
+            this.isProcessing = false;
+            this.boundProcessBatch = () => this.processBatch();
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden' && this.pendingOperations.length > 0) {
+                    this.processBatch();
+                }
+            });
         }
 
         cacheCommonElements() {
@@ -200,15 +212,19 @@
             return $element;
         }
 
-        // Optimized event delegation
+        // Optimized event delegation (kept unused by default; main.js handles navbar and back-to-top)
         setupEventDelegation() {
+            if (typeof $ === 'undefined') return;
             // Use event delegation for dynamic content
             $(document).on('click', '.navbar-nav a', function() {
                 $('.navbar-collapse').removeClass('show');
+                $('.navbar-toggler').removeClass('active').attr('aria-expanded', 'false');
             });
 
             $(document).on('click', '.navbar-toggler', function() {
-                $(this).toggleClass('active');
+                const $toggler = $(this);
+                $toggler.toggleClass('active');
+                $toggler.attr('aria-expanded', $toggler.hasClass('active') ? 'true' : 'false');
             });
 
             // Optimized back to top
@@ -281,10 +297,20 @@
     window.DOMOptimizer = {
         getElement: (selector) => domOptimizer ? domOptimizer.getElement(selector) : document.querySelector(selector),
         batchOperation: (operation) => domOptimizer ? domOptimizer.batchOperation(operation) : operation.execute(),
-        replaceContent: (element, content) => domOptimizer ? domOptimizer.replaceContent(element, content) : (element.innerHTML = content),
+        replaceContent: (element, content) => {
+            if (!element) return;
+            if (domOptimizer) {
+                domOptimizer.replaceContent(element, content);
+            } else {
+                element.innerHTML = content;
+            }
+        },
         measureOperation: (name, operation) => domOptimizer ? domOptimizer.measureOperation(name, operation) : operation(),
         queueContentLoad: (loadFunction) => contentOptimizer ? contentOptimizer.queueContentLoad(loadFunction) : loadFunction(),
-        getCachedJQuery: (selector) => jqueryOptimizer ? jqueryOptimizer.getCached(selector) : $(selector)
+        getCachedJQuery: (selector) => {
+            if (jqueryOptimizer) return jqueryOptimizer.getCached(selector);
+            return typeof $ !== 'undefined' ? $(selector) : null;
+        }
     };
 
     // Performance monitoring

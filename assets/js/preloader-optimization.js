@@ -11,10 +11,13 @@
     class OptimizedPreloader {
         constructor() {
             this.preloader = document.querySelector('.preloader');
-            this.minShowTime = 500; // Minimum time to show preloader (avoid flashing)
+            this.minShowTime = 150; // Minimum time to show preloader (avoid flashing)
             this.maxShowTime = 3000; // Maximum time before force hide
             this.startTime = Date.now();
             this.criticalResourcesLoaded = false;
+            this.isHidden = false;
+            this.checkInterval = null;
+            this.maxTimeout = null;
             this.init();
         }
 
@@ -23,20 +26,31 @@
 
             // Set initial state
             this.preloader.style.transition = 'opacity 0.3s ease-out';
-            
+
             // Monitor critical resources
             this.monitorCriticalResources();
-            
+
             // Set maximum timeout
-            setTimeout(() => {
+            this.maxTimeout = setTimeout(() => {
                 if (!this.criticalResourcesLoaded) {
-                    console.warn('Preloader: Force hiding after max time');
+                    this.clearTimers();
                     this.hidePreloader();
                 }
             }, this.maxShowTime);
 
             // Monitor page performance
             this.monitorPerformance();
+        }
+
+        clearTimers() {
+            if (this.checkInterval) {
+                clearInterval(this.checkInterval);
+                this.checkInterval = null;
+            }
+            if (this.maxTimeout) {
+                clearTimeout(this.maxTimeout);
+                this.maxTimeout = null;
+            }
         }
 
         monitorCriticalResources() {
@@ -63,7 +77,7 @@
             }
 
             // Monitor resource loading
-            const checkInterval = setInterval(() => {
+            this.checkInterval = setInterval(() => {
                 loadedCount = 0;
                 criticalResources.forEach(resource => {
                     if (this.isResourceLoaded(resource)) {
@@ -71,8 +85,7 @@
                     }
                 });
 
-                if (loadedCount === totalCount) {
-                    clearInterval(checkInterval);
+                if (loadedCount === totalCount || document.readyState === 'complete') {
                     this.onCriticalResourcesLoaded();
                 }
             }, 100);
@@ -98,7 +111,9 @@
             const scripts = Array.from(document.scripts);
             for (let script of scripts) {
                 if (script.src && script.src.includes(resourceUrl)) {
-                    return script.readyState === 'complete' || script.readyState === 'loaded';
+                    return document.readyState === 'complete' ||
+                        script.readyState === 'complete' ||
+                        script.readyState === 'loaded';
                 }
             }
 
@@ -106,10 +121,12 @@
         }
 
         onCriticalResourcesLoaded() {
+            if (this.criticalResourcesLoaded) return;
             this.criticalResourcesLoaded = true;
-            
+            this.clearTimers();
+
             const elapsedTime = Date.now() - this.startTime;
-            
+
             if (elapsedTime < this.minShowTime) {
                 // Wait for minimum show time to avoid flashing
                 setTimeout(() => {
@@ -121,24 +138,21 @@
         }
 
         hidePreloader() {
-            if (!this.preloader) return;
+            if (!this.preloader || this.isHidden) return;
+            this.isHidden = true;
+            this.clearTimers();
 
             // Fade out
             this.preloader.style.opacity = '0';
-            
+
             // Remove from DOM after animation
             setTimeout(() => {
                 if (this.preloader && this.preloader.parentNode) {
                     this.preloader.parentNode.removeChild(this.preloader);
                 }
-                
+
                 // Trigger custom event for other scripts
                 document.dispatchEvent(new CustomEvent('preloaderHidden'));
-                
-                // Log performance
-                const totalTime = Date.now() - this.startTime;
-                console.log(`Preloader hidden after ${totalTime}ms`);
-                
             }, 300);
         }
 
@@ -180,44 +194,11 @@
         }
     }
 
-    // Enhanced preloader CSS for better performance
+    // Non-conflicting compositing hint (layout/spinner defined in assets/css/style.css)
     const preloaderCSS = `
         <style>
         .preloader {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 99999;
-            background-color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             will-change: opacity;
-            backface-visibility: hidden;
-        }
-        
-        .preloader .loader {
-            transform: translateZ(0); /* Hardware acceleration */
-        }
-        
-        .ytp-spinner {
-            animation: spin 1s linear infinite;
-            will-change: transform;
-        }
-        
-        @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-        
-        /* Optimize spinner for better performance */
-        .ytp-spinner-container,
-        .ytp-spinner-rotator,
-        .ytp-spinner-left,
-        .ytp-spinner-right {
-            transform: translateZ(0);
             backface-visibility: hidden;
         }
         </style>

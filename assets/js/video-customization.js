@@ -1,7 +1,7 @@
 // Video player customization to prevent autoplay
 document.addEventListener('DOMContentLoaded', function() {
   // Override Magnific Popup settings for YouTube videos
-  if ($.magnificPopup) {
+  if (window.$ && $.magnificPopup && $.magnificPopup.instance) {
     // Store the original open method
     const originalOpen = $.magnificPopup.instance.open;
     
@@ -41,14 +41,16 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   
   // Ensure any direct video links use the no-autoplay parameter
-  $('a.video-popup, a.play').each(function() {
-    let href = $(this).attr('href');
-    if (href && href.indexOf('youtube.com') > -1) {
-      href = href.replace('autoplay=1', 'autoplay=0');
-      if (href.indexOf('autoplay=0') === -1) {
-        href += (href.indexOf('?') > -1 ? '&' : '?') + 'autoplay=0';
+  if (window.$) {
+    $('a.video-popup, a.play').each(function() {
+      let href = $(this).attr('href');
+      if (href && href.indexOf('youtube.com') > -1) {
+        href = href.replace('autoplay=1', 'autoplay=0');
+        if (href.indexOf('autoplay=0') === -1) {
+          href += (href.indexOf('?') > -1 ? '&' : '?') + 'autoplay=0';
+        }
+        $(this).attr('href', href);
       }
-      $(this).attr('href', href);
-    }
-  });
+    });
+  }
 });

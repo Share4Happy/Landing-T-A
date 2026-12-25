@@ -24,12 +24,31 @@
     }
 
     function throttle(func, limit) {
-        let inThrottle;
+        let inThrottle = false;
+        let lastArgs = null;
+        let lastContext = null;
+
+        const runTrailing = () => {
+            if (lastArgs !== null) {
+                const argsToRun = lastArgs;
+                const ctxToRun = lastContext;
+                lastArgs = null;
+                lastContext = null;
+                func.apply(ctxToRun, argsToRun);
+                setTimeout(runTrailing, limit);
+            } else {
+                inThrottle = false;
+            }
+        };
+
         return function executedFunction(...args) {
             if (!inThrottle) {
                 func.apply(this, args);
                 inThrottle = true;
-                setTimeout(() => inThrottle = false, limit);
+                setTimeout(runTrailing, limit);
+            } else {
+                lastArgs = args;
+                lastContext = this;
             }
         };
     }
@@ -39,20 +58,23 @@
         constructor() {
             this.scrollHandlers = new Map();
             this.resizeHandlers = new Map();
+            this.sectionTargets = [];
             this.isScrolling = false;
+            this.rafPending = false;
             this.scrollDirection = 'down';
             this.lastScrollTop = 0;
             this.init();
         }
 
         init() {
-            // Cache DOM elements
+            // Cache DOM elements and section positions
             this.cacheElements();
-            
+            this.refreshSectionCache();
+
             // Set up optimized event listeners
             this.setupScrollListener();
             this.setupResizeListener();
-            
+
             // Initial calls
             this.handleScroll();
             this.handleResize();
@@ -66,6 +88,29 @@
                 body: document.body,
                 window: window
             };
+        }
+
+        refreshSectionCache() {
+            this.elements.scrollLinks = document.querySelectorAll('.page-scroll');
+            this.sectionTargets = [];
+
+            this.elements.scrollLinks.forEach(link => {
+                if (!link.hash || link.hash === '#' || link.pathname !== location.pathname) return;
+
+                try {
+                    const target = document.querySelector(link.hash);
+                    if (!target) return;
+
+                    const top = target.offsetTop - 73;
+                    this.sectionTargets.push({
+                        link,
+                        top,
+                        bottom: top + target.offsetHeight
+                    });
+                } catch (error) {
+                    // Ignore invalid selectors
+                }
+            });
         }
 
         setupScrollListener() {
@@ -95,18 +140,23 @@
 
         handleScroll() {
             const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-            
+
             // Determine scroll direction
             this.scrollDirection = scrollTop > this.lastScrollTop ? 'down' : 'up';
             this.lastScrollTop = scrollTop;
             this.isScrolling = true;
 
-            // Batch DOM operations
-            requestAnimationFrame(() => {
-                this.updateNavbar(scrollTop);
-                this.updateBackToTop(scrollTop);
-                this.updateActiveSection(scrollTop);
-            });
+            // Coalesce DOM updates into a single animation frame
+            if (!this.rafPending) {
+                this.rafPending = true;
+                requestAnimationFrame(() => {
+                    this.rafPending = false;
+                    const currentScrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                    this.updateNavbar(currentScrollTop);
+                    this.updateBackToTop(currentScrollTop);
+                    this.updateActiveSection(currentScrollTop);
+                });
+            }
         }
 
         updateNavbar(scrollTop) {
@@ -126,47 +176,28 @@
             if (!this.elements.backToTop) return;
 
             const shouldShow = scrollTop > 600;
-            const isVisible = this.elements.backToTop.classList.contains('show');
-
-            if (shouldShow && !isVisible) {
-                this.elements.backToTop.style.opacity = '1';
-                this.elements.backToTop.style.visibility = 'visible';
-                this.elements.backToTop.classList.add('show');
-            } else if (!shouldShow && isVisible) {
-                this.elements.backToTop.style.opacity = '0';
-                this.elements.backToTop.style.visibility = 'hidden';
-                this.elements.backToTop.classList.remove('show');
-            }
+            this.elements.backToTop.classList.toggle('show', shouldShow);
+            this.elements.backToTop.style.opacity = shouldShow ? '1' : '0';
+            this.elements.backToTop.style.visibility = shouldShow ? 'visible' : 'hidden';
         }
 
         updateActiveSection(scrollTop) {
-            if (!this.elements.scrollLinks.length) return;
+            if (!this.sectionTargets.length) return;
 
-            // Use a more efficient approach
-            let activeFound = false;
-            
+            let activeLink = null;
+            for (let i = 0; i < this.sectionTargets.length; i++) {
+                const section = this.sectionTargets[i];
+                if (scrollTop >= section.top && scrollTop < section.bottom) {
+                    activeLink = section.link;
+                    break;
+                }
+            }
+
+            if (!activeLink) return;
+
             this.elements.scrollLinks.forEach(link => {
-                if (activeFound) return;
-                
-                try {
-                    const target = document.querySelector(link.hash);
-                    if (!target) return;
-
-                    const sectionTop = target.offsetTop - 73;
-                    const sectionBottom = sectionTop + target.offsetHeight;
-
-                    if (scrollTop >= sectionTop && scrollTop < sectionBottom) {
-                        // Remove active from all
-                        this.elements.scrollLinks.forEach(l => {
-                            l.parentElement.classList.remove('active');
-                        });
-                        
-                        // Add active to current
-                        link.parentElement.classList.add('active');
-                        activeFound = true;
-                    }
-                } catch (error) {
-                    // Handle invalid selectors gracefully
+                if (link.parentElement) {
+                    link.parentElement.classList.toggle('active', link === activeLink);
                 }
             });
         }
@@ -175,6 +206,9 @@
             // Cache new dimensions
             this.windowWidth = window.innerWidth;
             this.windowHeight = window.innerHeight;
+
+            // Refresh cached section offsets after viewport changes
+            this.refreshSectionCache();
 
             // Trigger resize-specific optimizations
             this.optimizeForViewport();
@@ -197,8 +231,10 @@
         }
 
         onScrollEnd() {
-            // Perform cleanup or final operations when scrolling stops
-            console.log('Scroll ended');
+            // Refresh section offsets lazily when layout has settled if needed
+            if (this.sectionTargets.length === 0 && this.elements.scrollLinks.length > 0) {
+                this.refreshSectionCache();
+            }
         }
 
         // Public API for other scripts to register handlers
@@ -226,56 +262,15 @@
         }
     }
 
-    // Performance monitoring
-    class ScrollPerformanceMonitor {
-        constructor() {
-            this.frameCount = 0;
-            this.lastTime = performance.now();
-            this.fps = 60;
-            this.init();
-        }
-
-        init() {
-            if (window.requestIdleCallback) {
-                this.startMonitoring();
-            }
-        }
-
-        startMonitoring() {
-            const monitor = () => {
-                this.frameCount++;
-                const currentTime = performance.now();
-                
-                if (currentTime - this.lastTime >= 1000) {
-                    this.fps = this.frameCount;
-                    this.frameCount = 0;
-                    this.lastTime = currentTime;
-                    
-                    // Warn if FPS drops significantly during scrolling
-                    if (this.fps < 30) {
-                        console.warn(`Low FPS detected during scroll: ${this.fps}`);
-                    }
-                }
-                
-                requestAnimationFrame(monitor);
-            };
-            
-            requestAnimationFrame(monitor);
-        }
-    }
-
     // Initialize optimization
     let scrollOptimizer;
-    let performanceMonitor;
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
             scrollOptimizer = new ScrollOptimizer();
-            performanceMonitor = new ScrollPerformanceMonitor();
         });
     } else {
         scrollOptimizer = new ScrollOptimizer();
-        performanceMonitor = new ScrollPerformanceMonitor();
     }
 
     // Export for other scripts
@@ -288,6 +283,11 @@
         removeHandler: (name) => {
             if (scrollOptimizer) {
                 scrollOptimizer.removeScrollHandler(name);
+            }
+        },
+        refresh: () => {
+            if (scrollOptimizer) {
+                scrollOptimizer.refreshSectionCache();
             }
         },
         debounce,

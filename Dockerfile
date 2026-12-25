@@ -1,10 +1,9 @@
-FROM node:20-alpine
+FROM nginxinc/nginx-unprivileged:1.27-alpine
 
-WORKDIR /app
-COPY . .
+ENV NGINX_ENVSUBST_FILTER=^CHATBOT_API_KEY$
 
-RUN npm install -g serve
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY index.html agent.html agent_result.html /usr/share/nginx/html/
+COPY assets/ /usr/share/nginx/html/assets/
 
 EXPOSE 8000
-
-CMD ["serve", ".", "--listen", "tcp://0.0.0.0:8000"]
