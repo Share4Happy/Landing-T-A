@@ -333,14 +333,30 @@ if (typeof fetchSheet !== "undefined" && typeof document !== "undefined") {
       }
 
       // logo (sticky class itself is owned by scroll-optimization.js)
+      const DEFAULT_LOGO_LIGHT = "assets/images/logo-s4h-light.png";
+      const DEFAULT_LOGO_COLOR = "assets/images/logo-s4h.png";
+      const KNOWN_BROKEN_LOGO_URLS = new Set([
+        "https://lh3.googleusercontent.com/d/1a8zCPeik36ZdDvZii2V4yjP5kkPdtRD1",
+      ]);
+
       const logos = content.logo && content.logo[0] ? content.logo[0] : null;
-      const safeLogo1 = logos ? sanitizeUrl(logos.logo1, true) : "";
-      const safeLogo2 = logos ? sanitizeUrl(logos.logo2, true) : "";
+      const rawLogo1 = logos ? sanitizeUrl(logos.logo1, true) : "";
+      const rawLogo2 = logos ? sanitizeUrl(logos.logo2, true) : "";
+      let safeLogo1 = rawLogo1 && !KNOWN_BROKEN_LOGO_URLS.has(rawLogo1) ? rawLogo1 : DEFAULT_LOGO_LIGHT;
+      let safeLogo2 = rawLogo2 && !KNOWN_BROKEN_LOGO_URLS.has(rawLogo2) ? rawLogo2 : DEFAULT_LOGO_COLOR;
       const headerNavbar = document.querySelector(".header_navbar");
       const headerLogoImg = headerNavbar ? headerNavbar.querySelector("img") : null;
 
-      if (headerLogoImg && (safeLogo1 || safeLogo2)) {
-        headerLogoImg.src = safeLogo1 || safeLogo2;
+      if (headerLogoImg) {
+        headerLogoImg.addEventListener("error", () => {
+          const isStickyNow = (window.pageYOffset || document.documentElement.scrollTop) > 20;
+          const fallback = isStickyNow ? DEFAULT_LOGO_COLOR : DEFAULT_LOGO_LIGHT;
+          if (headerLogoImg.getAttribute("src") !== fallback) {
+            safeLogo1 = DEFAULT_LOGO_LIGHT;
+            safeLogo2 = DEFAULT_LOGO_COLOR;
+            headerLogoImg.src = fallback;
+          }
+        });
 
         let isHeaderSticky = null;
         let logoScrollPending = false;
@@ -350,7 +366,7 @@ if (typeof fetchSheet !== "undefined" && typeof document !== "undefined") {
           if (shouldBeSticky === isHeaderSticky) return;
           isHeaderSticky = shouldBeSticky;
 
-          const nextLogo = shouldBeSticky ? (safeLogo2 || safeLogo1) : (safeLogo1 || safeLogo2);
+          const nextLogo = shouldBeSticky ? safeLogo2 : safeLogo1;
           if (nextLogo && headerLogoImg.getAttribute("src") !== nextLogo) {
             headerLogoImg.src = nextLogo;
           }
